@@ -243,6 +243,15 @@ class Video(ft.LayoutControl):
     the current duration as a :class:`flet.Duration`.
     """
 
+    on_volume_change: Optional[ft.ControlEventHandler["Video"]] = field(
+        default=None, kw_only=True
+    )
+    """
+    Fires when the player's volume changes, including changes made with the
+    playback controls. :attr:`~flet.Event.data` contains the new volume on the
+    same scale as :attr:`volume`.
+    """
+
     on_playlist_index_change: Optional[
         ft.EventHandler[VideoPlaylistIndexChangeEvent]
     ] = field(default=None, kw_only=True)

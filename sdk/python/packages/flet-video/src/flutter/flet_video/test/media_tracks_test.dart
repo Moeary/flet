@@ -65,7 +65,10 @@ class _NativePlayer extends Fake implements NativePlayer {
 /// Only subscribed streams may be accessed.
 class _Streams extends Fake implements PlayerStream {
   final playlistController = StreamController<Playlist>();
+  final volumeController = StreamController<double>();
 
+  @override
+  Stream<double> get volume => volumeController.stream;
   @override
   Stream<Playlist> get playlist => playlistController.stream;
   @override
@@ -174,6 +177,22 @@ void main() {
   test('Subtitle lines come without the empty ones', () async {
     expect(
         await invokeTrackMethod(player, 'get_subtitle_lines', null), ['Hello']);
+  });
+
+  test('Volume events keep the player scale and stop on teardown', () async {
+    final volume = player.stream.volumeController;
+    final control = _Control({'volume_change'});
+    final subscriptions = listenToTracks(player, control).toList();
+    volume.add(37.5);
+    volume.add(0);
+    await Future<void>.delayed(Duration.zero);
+    expect(control.history, [('volume_change', 37.5), ('volume_change', 0.0)]);
+
+    for (final subscription in subscriptions) {
+      await subscription.cancel();
+    }
+    expect(volume.hasListener, isFalse);
+    await volume.close();
   });
 
   test('Events carry the full state and never the playlist index', () async {

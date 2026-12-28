@@ -9,7 +9,7 @@ import 'package:media_kit/media_kit.dart';
 /// The track kinds the API lists, by the names its methods and events use.
 const _kinds = ['audio', 'video', 'subtitle'];
 
-/// Subscribes [control]'s track, subtitle and audio output events to [player]'s
+/// Subscribes [control]'s track, subtitle, volume and output events to [player]'s
 /// streams, and returns the subscriptions.
 ///
 /// Each event carries the full current state, so the app doesn't have to ask
@@ -18,6 +18,10 @@ const _kinds = ['audio', 'video', 'subtitle'];
 Iterable<StreamSubscription> listenToTracks(
     Player player, Control control) sync* {
   final stream = player.stream;
+  if (control.hasEventHandler('volume_change')) {
+    yield stream.volume
+        .listen((volume) => control.triggerEvent('volume_change', volume));
+  }
   if (control.hasEventHandler('subtitle_change')) {
     yield stream.subtitle.listen((lines) => control
         .triggerEvent('subtitle_change', {'lines': _subtitleLines(lines)}));
