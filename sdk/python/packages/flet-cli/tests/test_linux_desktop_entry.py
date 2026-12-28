@@ -39,9 +39,11 @@ def desktop_entry_probe(tmp_path_factory):
         for line in runner.split("#ifdef GDK_WINDOWING_X11", 1)[0].splitlines()
         if line.startswith("#include <") and "flutter_linux" not in line
     )
-    helpers = runner.split("#define FLET_GENERATED_KEY", 1)[1].split(
-        "// Implements GApplication::activate.", 1
-    )[0]
+    # Stop at the closing brace of the last desktop entry helper. The window
+    # helpers that follow it depend on GTK and Flutter, but this probe uses GLib.
+    helpers = runner.split("#define FLET_GENERATED_KEY", 1)[1]
+    install = helpers.index("static void install_desktop_entry(")
+    helpers = helpers[: helpers.index("\n}", install) + 2]
     source = (
         includes
         + f'\n#define APPLICATION_ID "{APP_ID}"\n'
