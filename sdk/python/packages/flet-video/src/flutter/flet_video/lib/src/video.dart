@@ -7,6 +7,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
 import 'utils/fullscreen.dart';
+import 'utils/gestures.dart';
 import 'utils/tracks.dart';
 import 'utils/video.dart';
 
@@ -31,6 +32,7 @@ class _VideoControlState extends State<VideoControl> with FletStoreMixin {
   /// The fullscreen this video is in, if any.
   VideoFullscreen? _fullscreen;
   late Player _player;
+  late VideoGestures _gestures;
   late VideoController _controller;
   bool _initialized = false;
   Future<void>? _openFuture;
@@ -175,6 +177,7 @@ class _VideoControlState extends State<VideoControl> with FletStoreMixin {
     );
 
     _player = Player(configuration: playerConfig);
+    _gestures = VideoGestures(_player);
 
     // The new player starts with default settings, so forget what was applied
     // to the previous one and let build() re-apply everything.
@@ -257,6 +260,7 @@ class _VideoControlState extends State<VideoControl> with FletStoreMixin {
       subscription.cancel();
     }
     _trackSubscriptions.clear();
+    unawaited(_gestures.dispose());
     _player.dispose();
     _openFuture = null;
     _initialized = false;
@@ -431,7 +435,7 @@ class _VideoControlState extends State<VideoControl> with FletStoreMixin {
     );
 
     final themedVideo =
-        wrapVideoControlsTheme(video, controls, Theme.of(context));
+        wrapVideoControlsTheme(video, controls, Theme.of(context), _gestures);
 
     () async {
       // volume

@@ -4,6 +4,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
 import "file_utils_web.dart" if (dart.library.io) 'file_utils_io.dart';
+import 'gestures.dart';
 
 /// Empty controls builder used when controls are explicitly disabled.
 Widget _noVideoControls(VideoState state) => const SizedBox.shrink();
@@ -483,15 +484,17 @@ Widget Function(VideoState)? parseVideoControls(dynamic value) {
 
 /// Wraps the video with the theme provider required by the selected built-in
 /// controls implementation.
-Widget wrapVideoControlsTheme(Widget child, dynamic value, ThemeData theme) {
+Widget wrapVideoControlsTheme(
+    Widget child, dynamic value, ThemeData theme, VideoGestures gestures) {
+  MaterialVideoControlsThemeData mobile(dynamic data) =>
+      gestures.bind(parseMaterialVideoControlsThemeData(data, theme));
+
   if (_isVideoControlsModeMap(value)) {
     final normal = _resolveVideoControlsMode(value, false);
     final fullscreen = _resolveVideoControlsMode(value, true);
     return MaterialVideoControlsTheme(
-      normal: parseMaterialVideoControlsThemeData(
-          _materialVideoControlsThemeValue(normal), theme),
-      fullscreen: parseMaterialVideoControlsThemeData(
-          _materialVideoControlsThemeValue(fullscreen), theme),
+      normal: mobile(_materialVideoControlsThemeValue(normal)),
+      fullscreen: mobile(_materialVideoControlsThemeValue(fullscreen)),
       child: MaterialDesktopVideoControlsTheme(
         normal: parseMaterialDesktopVideoControlsThemeData(
             _materialDesktopVideoControlsThemeValue(normal), theme),
@@ -509,8 +512,8 @@ Widget wrapVideoControlsTheme(Widget child, dynamic value, ThemeData theme) {
       final material = value["material"];
       final materialDesktop = value["material_desktop"];
       return MaterialVideoControlsTheme(
-        normal: parseMaterialVideoControlsThemeData(material, theme),
-        fullscreen: parseMaterialVideoControlsThemeData(material, theme),
+        normal: mobile(material),
+        fullscreen: mobile(material),
         child: MaterialDesktopVideoControlsTheme(
           normal: parseMaterialDesktopVideoControlsThemeData(
               materialDesktop, theme),
@@ -521,8 +524,8 @@ Widget wrapVideoControlsTheme(Widget child, dynamic value, ThemeData theme) {
       );
     case "material":
       return MaterialVideoControlsTheme(
-        normal: parseMaterialVideoControlsThemeData(value, theme),
-        fullscreen: parseMaterialVideoControlsThemeData(value, theme),
+        normal: mobile(value),
+        fullscreen: mobile(value),
         child: child,
       );
     case "materialDesktop":
