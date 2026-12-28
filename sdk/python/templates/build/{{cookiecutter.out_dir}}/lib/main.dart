@@ -32,6 +32,7 @@ const bool isRelease = bool.fromEnvironment('dart.vm.product');
 // actually unpacks (see `_boot`), and only then is it switched to `preparing`.
 final ValueNotifier<BootStatus> _bootStatus =
     ValueNotifier<BootStatus>(const BootStatus(BootStage.startingUp));
+final _errorsHandler = FletAppErrorsHandler();
 
 String outLogFilename = "";
 
@@ -58,6 +59,22 @@ void main(List<String> args) async {
   }
 
   FletDeepLinkingBootstrap.install();
+
+  // Forward errors to page.on_error as in the desktop client. Preserve
+  // Flutter's diagnostics and any handlers installed by the host.
+  if (!kDebugMode) {
+    final onError = FlutterError.onError;
+    FlutterError.onError = (details) {
+      onError?.call(details);
+      _errorsHandler.onError(details.exceptionAsString());
+    };
+    final dispatcher = PlatformDispatcher.instance;
+    final onUnhandledError = dispatcher.onError;
+    dispatcher.onError = (error, stack) {
+      _errorsHandler.onError(error.toString());
+      return onUnhandledError?.call(error, stack) ?? false;
+    };
+  }
 
   // Windows adds `-Embedding` when it starts the app because the user clicked
   // one of its notifications. Drop it, so it isn't taken as a page URL below;
@@ -92,6 +109,7 @@ void main(List<String> args) async {
         }
         if (kIsWeb || (isDesktopPlatform() && _args.isNotEmpty)) {
           return FletApp(
+            errorsHandler: _errorsHandler,
             pageUrl: pageUrl,
             assetsDir: assetsDir,
             bootScreenName: bootScreenName,
@@ -180,6 +198,7 @@ class _BootHostState extends State<BootHost> {
     // FFI bridges and we additionally run the embedded Python program.
     if (kIsWeb || (isDesktopPlatform() && _args.isNotEmpty)) {
       return FletApp(
+        errorsHandler: _errorsHandler,
         pageUrl: pageUrl,
         assetsDir: assetsDir,
         bootScreenName: bootScreenName,
@@ -224,6 +243,7 @@ class _ProdAppState extends State<_ProdApp> {
   @override
   Widget build(BuildContext context) {
     return FletApp(
+      errorsHandler: _errorsHandler,
       pageUrl: pageUrl,
       assetsDir: assetsDir,
       bootScreenName: bootScreenName,
